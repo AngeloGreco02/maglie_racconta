@@ -1,4 +1,5 @@
 import Header from '@/components/Header';
+import Footer from '@/components/Footer';
 import ArticleCard from '@/components/ArticleCard';
 import { supabaseServer } from '@/lib/supabase/server';
 import { withViews } from '@/lib/views';
@@ -43,8 +44,6 @@ export default async function AuthorPage({ params }: { params: { nome: string } 
         ? <section className="grid">{list.map(a => <ArticleCard key={a.id} article={a} />)}</section>
         : <p className="empty-state">Non ci sono articoli pubblicati con questa firma.</p>}
     </main>
-    <footer className="footer">
-      <div className="wrap footer-inner"><a href="/">← Torna alla home</a><a href="/privacy" style={{ textDecoration: 'underline' }}>Privacy</a></div>
-    </footer>
+    <Footer backLink />
   </>;
 }
