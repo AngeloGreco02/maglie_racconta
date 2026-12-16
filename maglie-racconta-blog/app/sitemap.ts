@@ -3,10 +3,12 @@ import { SITE_URL } from '@/lib/site';
 import { authorHref } from '@/lib/views';
 import { supabasePublic } from '@/lib/supabase/public';
 
-export const revalidate = 3600;
+// Generato a ogni richiesta: così non dipende dalle variabili disponibili in fase di build.
+export const dynamic = 'force-dynamic';
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const { data } = await supabasePublic()
+  const db = supabasePublic();
+  const { data } = !db ? { data: [] as any[] } : await db
     .from('articles')
     .select('slug,published_at,updated_at,author_name')
     .eq('status', 'published')

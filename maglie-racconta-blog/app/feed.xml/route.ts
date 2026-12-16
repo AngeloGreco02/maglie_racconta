@@ -1,7 +1,8 @@
 import { SITE_DESCRIPTION, SITE_NAME, SITE_URL, absoluteUrl } from '@/lib/site';
 import { supabasePublic } from '@/lib/supabase/public';
 
-export const revalidate = 900;
+// Generato a ogni richiesta: così non dipende dalle variabili disponibili in fase di build.
+export const dynamic = 'force-dynamic';
 
 const xml = (value: string) => value
   .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
@@ -9,7 +10,8 @@ const xml = (value: string) => value
 
 // Feed RSS con gli ultimi 30 articoli: serve a lettori di notizie, aggregatori e Google News.
 export async function GET() {
-  const { data } = await supabasePublic()
+  const db = supabasePublic();
+  const { data } = !db ? { data: [] as any[] } : await db
     .from('articles')
     .select('title,slug,excerpt,category,cover_url,author_name,published_at')
     .eq('status', 'published')
