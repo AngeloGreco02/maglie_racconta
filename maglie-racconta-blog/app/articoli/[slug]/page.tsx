@@ -6,7 +6,10 @@ import LikeButton from '@/components/engagement/LikeButton';
 import ShareButtons from '@/components/engagement/ShareButtons';
 import Comments from '@/components/engagement/Comments';
 import ViewCounter from '@/components/engagement/ViewCounter';
-import { authorHref } from '@/lib/views';
+import { authorHref, withViews } from '@/lib/views';
+import Footer from '@/components/Footer';
+import ArticleCard from '@/components/ArticleCard';
+import { LOGO_PATH, SITE_NAME, SITE_URL, absoluteUrl } from '@/lib/site';
 
 const cleanArticleHtml = (html: string) => sanitizeHtml(html, {
   allowedTags: [
@@ -39,7 +42,9 @@ export async function generateMetadata({ params }: { params: { slug: string } })
   return {
     title,
     description,
+    alternates: { canonical: `/articoli/${params.slug}` },
     openGraph: {
+      url: `/articoli/${params.slug}`,
       type: 'article',
       locale: 'it_IT',
       siteName: 'Maglie Racconta',
@@ -83,9 +88,49 @@ export default async function Article({ params }: { params: { slug: string } }) 
 
   const safeBody = cleanArticleHtml(article.body_html || '');
 
+  // Articoli correlati: gli ultimi tre della stessa categoria; se non bastano, i più recenti.
+  const relatedFields = 'id,title,slug,excerpt,cover_url,cover_alt,category,published_at,author_name';
+  const nowIso = new Date().toISOString();
+  const { data: sameCategory } = await supabaseServer()
+    .from('articles').select(relatedFields)
+    .eq('status', 'published').lte('published_at', nowIso)
+    .eq('category', article.category).neq('id', article.id)
+    .order('published_at', { ascending: false }).limit(3);
+  let relatedRaw = sameCategory || [];
+  if (relatedRaw.length < 3) {
+    const { data: recent } = await supabaseServer()
+      .from('articles').select(relatedFields)
+      .eq('status', 'published').lte('published_at', nowIso).neq('id', article.id)
+      .order('published_at', { ascending: false }).limit(6);
+    const seen = new Set(relatedRaw.map((a: any) => a.id));
+    relatedRaw = [...relatedRaw, ...(recent || []).filter((a: any) => !seen.has(a.id))].slice(0, 3);
+  }
+  const related = await withViews(supabaseServer(), relatedRaw as any[]);
+
+  // Dati strutturati NewsArticle: aiutano Google a riconoscere la notizia, la data e l'autore.
+  const articleUrl = `${SITE_URL}/articoli/${article.slug}`;
+  const jsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'NewsArticle',
+    mainEntityOfPage: { '@type': 'WebPage', '@id': articleUrl },
+    url: articleUrl,
+    headline: (article.seo_title || article.title || '').slice(0, 110),
+    description: article.seo_description || article.excerpt || undefined,
+    image: article.cover_url ? [absoluteUrl(article.cover_url)] : [absoluteUrl(LOGO_PATH)],
+    datePublished: article.published_at,
+    dateModified: article.updated_at || article.published_at,
+    articleSection: article.category || undefined,
+    inLanguage: 'it-IT',
+    author: article.author_name
+      ? { '@type': 'Person', name: article.author_name, url: SITE_URL + authorHref(article.author_name) }
+      : { '@type': 'Organization', name: SITE_NAME, url: SITE_URL },
+    publisher: { '@type': 'Organization', name: SITE_NAME, url: SITE_URL, logo: { '@type': 'ImageObject', url: absoluteUrl(LOGO_PATH) } },
+  };
+
   return (
     <>
       <Header />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }} />
       <main className="wrap">
         <article className="content">
           <div className="eyebrow">
@@ -114,10 +159,14 @@ export default async function Article({ params }: { params: { slug: string } }) 
           </p>
           <Comments articleId={article.id} comments={comments || []} />
         </article>
+        {related.length > 0 && (
+          <section className="related-section" aria-labelledby="related-title">
+            <div className="section-heading"><div className="eyebrow" id="related-title">Leggi anche</div></div>
+            <div className="category-grid">{related.map((a: any) => <ArticleCard key={a.id} article={a} />)}</div>
+          </section>
+        )}
       </main>
-      <footer className="footer">
-        <div className="wrap footer-inner"><a href="/">← Torna alla home</a><a href="/privacy" style={{ textDecoration: 'underline' }}>Privacy</a></div>
-      </footer>
+      <Footer backLink />
     </>
   );
 }
