@@ -1,4 +1,5 @@
 import Header from '@/components/Header';
+import Footer from '@/components/Footer';
 
 export const metadata = {
   title: 'Informativa privacy | Maglie Racconta',
@@ -130,9 +131,7 @@ export default function Privacy() {
           </p>
         </article>
       </main>
-      <footer className="footer">
-        <div className="wrap"><a href="/">← Torna alla home</a></div>
-      </footer>
+      <Footer backLink />
     </>
   );
 }

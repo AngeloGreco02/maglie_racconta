@@ -2,6 +2,7 @@ import Header from '@/components/Header';
 import ArticleCard from '@/components/ArticleCard';
 import {supabaseServer} from '@/lib/supabase/server';
 import {withViews} from '@/lib/views';
+import Footer from '@/components/Footer';
 
 export const revalidate = 0;
 const categories = ['Cronaca', 'Politica', 'Cultura', 'Sport', 'Persone', 'Eventi', 'Territorio'];
@@ -21,10 +22,10 @@ export default async function Home({searchParams}:{searchParams:{q?:string,categ
   return <>
     <Header />
     <main className="wrap">
-      <section className="hero">
-        <div className="eyebrow">Il magazine di Maglie</div>
-        <h1>Le storie della nostra città, raccontate da vicino.</h1>
-        <p className="lead">Cronaca, cultura, iniziative, sport e persone: uno spazio per conoscere meglio Maglie e il territorio che ci unisce.</p>
+      {/* Presentazione breve: le notizie devono comparire subito, anche sul telefono. */}
+      <section className="hero hero-compact">
+        <h1 className="visually-hidden">Maglie Racconta, il magazine di Maglie</h1>
+        <p className="hero-strip"><span className="eyebrow">Il magazine di Maglie</span> Cronaca, cultura, sport e persone della nostra città.</p>
       </section>
       {isFiltered ? <>
         <div className="section-heading"><div className="eyebrow">{searchParams?.categoria || 'Risultati della ricerca'}</div>{searchParams?.q && <p>Risultati per “{searchParams.q}”</p>}</div>
@@ -46,6 +47,6 @@ export default async function Home({searchParams}:{searchParams:{q?:string,categ
         <section className="collab-banner"><div><div className="eyebrow">La città ha tante voci</div><h2>Anche tu hai una storia da raccontare?</h2><p>Segnalaci una notizia, racconta un'iniziativa o unisciti alla redazione di Maglie Racconta.</p></div><a className="btn" href="/collabora">Collabora con noi <span aria-hidden="true">→</span></a></section>
       </>}
     </main>
-    <footer className="footer"><div className="wrap footer-inner"><div><strong>MAGLIE RACCONTA</strong><p>Un magazine indipendente dedicato alla città e alla sua comunità.</p></div><small>Contenuti e opinioni sono responsabilità dei rispettivi autori. · <a href="/privacy" style={{textDecoration:'underline'}}>Privacy</a></small></div></footer>
+    <Footer />
   </>;
 }
